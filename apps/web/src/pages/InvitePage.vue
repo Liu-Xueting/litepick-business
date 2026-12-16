@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useUserStore } from '@/stores/user'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 
 const userStore = useUserStore()
 
@@ -10,6 +11,7 @@ const inviteLink = computed(
 )
 
 async function copyLink() {
+  posthog.capture('invite_link_copied')
   try {
     await navigator.clipboard.writeText(inviteLink.value)
     ElMessage.success('邀请链接已复制')

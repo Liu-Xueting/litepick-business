@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getProduct, addCartItem, collectProduct, shareProduct } from '@/api'
 import type { ProductDetail, Sku } from '@/api/types'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 import { useUserStore } from '@/stores/user'
 import { useExperimentStore } from '@/stores/experiment'
 
@@ -57,6 +58,10 @@ async function onCollect() {
     const res = await collectProduct(productId.value)
     collected.value = res.collected
     collectCount.value = res.collectCount
+    posthog.capture('product_collected', {
+      product_id: productId.value,
+      collected: res.collected,
+    })
     ElMessage.success(res.collected ? '已收藏' : '已取消收藏')
   } catch (e: any) {
     if (e.status === 401) {
@@ -72,6 +77,7 @@ async function onShare() {
   try {
     const res = await shareProduct(productId.value)
     shareCount.value = res.shareCount
+    posthog.capture('product_shared', { product_id: productId.value })
   } catch {
     /* 分享计数失败不影响复制链接 */
   }
@@ -90,6 +96,12 @@ async function onAddToCart() {
   }
   try {
     await addCartItem({ productId: productId.value, skuId: selectedSku.value.id, quantity: quantity.value, from: 'pdp' })
+    posthog.capture('product_added_to_cart', {
+      product_id: productId.value,
+      sku_id: selectedSku.value.id,
+      quantity: quantity.value,
+      cta_variant: variant.value,
+    })
     ElMessage.success('已加入购物车')
   } catch (e: any) {
     // 未登录（401）跳登录页

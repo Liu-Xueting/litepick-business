@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { getCart, updateCartItem, deleteCartItem } from '@/api'
 import type { CartData } from '@/api/types'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import posthog from 'posthog-js'
 
 const router = useRouter()
 
@@ -54,6 +55,7 @@ async function onDelete(item: { id: number; productId: number; quantity: number 
   }
   try {
     await deleteCartItem(item.id)
+    posthog.capture('cart_item_removed', { product_id: item.productId, quantity: item.quantity })
     await refresh()
   } catch (e: any) {
     ElMessage.error(e.message)
@@ -65,6 +67,10 @@ function onCheckout() {
     ElMessage.warning('请先勾选商品')
     return
   }
+  posthog.capture('checkout_started', {
+    item_count: selectedCount.value,
+    cart_amount: selectedAmount.value,
+  })
   router.push('/checkout')
 }
 </script>

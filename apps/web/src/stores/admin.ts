@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import posthog from 'posthog-js'
 import { ElMessage } from 'element-plus'
 import { adminLogin, adminMe, adminCompleteGuide } from '@/api/admin'
 import type { AdminInfo } from '@/api/admin'
@@ -19,6 +20,17 @@ function parseUser(): AdminInfo | null {
   } catch {
     return null
   }
+}
+
+// 管理员与普通用户的自增 id 可能重复，加前缀避免合并成同一个 person
+function identifyAdmin(admin: AdminInfo): void {
+  if (!posthog.__loaded || admin.id == null) return
+  posthog.identify(`admin_${admin.id}`, {
+    username: admin.username,
+    nickname: admin.nickname,
+    role: admin.role,
+    is_admin: true,
+  })
 }
 
 function guideKey(adminId: number | undefined): string {
@@ -53,6 +65,7 @@ export const useAdminStore = defineStore('admin', {
       localStorage.setItem('lp_admin_user', JSON.stringify(admin))
       this.token = token
       this.user = admin
+      identifyAdmin(admin)
       return admin
     },
     async loadMe(): Promise<void> {
@@ -60,12 +73,14 @@ export const useAdminStore = defineStore('admin', {
         const admin = await adminMe()
         this.user = admin
         localStorage.setItem('lp_admin_user', JSON.stringify(admin))
+        identifyAdmin(admin)
       } catch {
         this.clearAuth()
       }
     },
     logout(): void {
       this.clearAuth()
+      if (posthog.__loaded) posthog.reset()
     },
     clearAuth(): void {
       this.token = ''
