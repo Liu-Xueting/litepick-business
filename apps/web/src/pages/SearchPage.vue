@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { search, getHotKeywords } from '@/api'
 import type { ProductCard, ContentCard } from '@/api/types'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 
 const router = useRouter()
 
@@ -28,6 +29,11 @@ async function submit(source: 'input' | 'history' | 'hot') {
   if (!kw) return
   searched.value = true
   await loadResults(kw)
+  posthog.capture('search_performed', {
+    keyword_length: kw.length,
+    source,
+    result_count: resultCount.value,
+  })
 }
 
 async function loadResults(kw: string) {

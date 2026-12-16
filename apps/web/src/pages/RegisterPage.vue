@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { register, resolveInvite } from '@/api'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 import { useUserStore } from '@/stores/user'
 import { useExperimentStore } from '@/stores/experiment'
 import { getClientId } from '@/utils/clientId'
@@ -44,6 +45,7 @@ async function onSubmit() {
       expVariants: { ...expStore.variants },
     })
     userStore.setAuth(res.token, res.user)
+    posthog.capture('user_signed_up', { has_invite_code: !!inviterCode.value })
     ElMessage.success('注册成功')
     router.push('/guide')
   } catch (e: any) {

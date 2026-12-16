@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '@/api'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 import { useUserStore } from '@/stores/user'
 import { getClientId } from '@/utils/clientId'
 
@@ -27,6 +28,7 @@ async function onSubmit() {
       anonymousId: getClientId(),
     })
     userStore.setAuth(res.token, res.user)
+    posthog.capture('user_logged_in')
     ElMessage.success('登录成功')
     const redirect = String(route.query.redirect ?? '')
     router.push(redirect || '/')

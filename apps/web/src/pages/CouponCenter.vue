@@ -5,6 +5,7 @@ import type { Coupon } from '@/api/types'
 import { ElMessage } from 'element-plus'
 import { getClientId } from '@/utils/clientId'
 import { useUserStore } from '@/stores/user'
+import posthog from 'posthog-js'
 
 const userStore = useUserStore()
 const coupons = ref<Coupon[]>([])
@@ -27,6 +28,11 @@ async function onClaim(coupon: Coupon) {
   }
   try {
     await claimCoupon(coupon.id, getClientId())
+    posthog.capture('coupon_claimed', {
+      coupon_id: coupon.id,
+      discount_amount: coupon.discountAmount,
+      threshold: coupon.threshold,
+    })
     ElMessage.success('领取成功')
     coupons.value = await getCoupons()
   } catch (e: any) {

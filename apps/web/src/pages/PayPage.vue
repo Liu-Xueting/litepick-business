@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getOrder, payOrder } from '@/api'
 import type { OrderDetail } from '@/api/types'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 import { getClientId } from '@/utils/clientId'
 
 const route = useRoute()
@@ -34,12 +35,21 @@ async function onPay(simulate: 'success' | 'fail' | 'cancel') {
       anonymousId: getClientId(),
     })
     result.value = res.status
+    const payProps = {
+      order_id: orderId.value,
+      pay_amount: order.value?.payAmount,
+      channel: 'wechat',
+    }
     if (res.status === 'paid') {
+      posthog.capture('payment_completed', payProps)
       ElMessage.success('支付成功')
       if (order.value) order.value.status = 'paid'
     } else if (res.status === 'failed') {
+      posthog.capture('payment_failed', { ...payProps, reason: res.reason })
+      posthog.logger.warn('payment failed', { order_id: payProps.order_id, channel: payProps.channel })
       ElMessage.error(`支付失败${res.reason ? `：${res.reason}` : ''}，可重试`)
     } else {
+      posthog.capture('payment_cancelled', payProps)
       ElMessage.info('已取消支付')
       router.push('/orders')
     }

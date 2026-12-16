@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { getCart, getUserCoupons, getAddresses, createOrder } from '@/api'
 import type { CartItem, UserCoupon, Address } from '@/api/types'
 import { ElMessage } from 'element-plus'
+import posthog from 'posthog-js'
 import { useExperimentStore } from '@/stores/experiment'
 import { getClientId } from '@/utils/clientId'
 
@@ -64,9 +65,22 @@ async function onSubmit() {
       expVariants: { ...expStore.variants },
       anonymousId: getClientId(),
     })
+    posthog.capture('order_submitted', {
+      order_id: res.orderId,
+      item_count: itemCount.value,
+      total_amount: totalAmount.value,
+      discount_amount: discount.value,
+      payable_amount: payable.value,
+      coupon_used: !!selectedCoupon.value,
+    })
     ElMessage.success('下单成功')
     router.push(`/pay/${res.orderId}`)
   } catch (e: any) {
+    posthog.capture('order_submit_failed', {
+      error_code: e.code,
+      risk_blocked: e.code === 'RISK_BLOCKED',
+    })
+    posthog.logger.error('order submit failed', { error_code: e.code, risk_blocked: e.code === 'RISK_BLOCKED' })
     if (e.code === 'RISK_BLOCKED') {
       ElMessage.error(e.message)
     } else {
