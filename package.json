@@ -1,0 +1,24 @@
+{
+  "name": "litepick-business",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"pnpm --filter @litepick/server dev\" \"pnpm --filter @litepick/web dev\"",
+    "dev:server": "pnpm --filter @litepick/server dev",
+    "dev:web": "pnpm --filter @litepick/web dev",
+    "build": "pnpm --filter @litepick/server build && pnpm --filter @litepick/web build",
+    "typecheck": "pnpm --filter @litepick/server typecheck && pnpm --filter @litepick/web typecheck",
+    "seed": "pnpm --filter @litepick/server seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@nestjs/core",
+      "vue-demi"
+    ]
+  }
+}
